@@ -36,9 +36,9 @@ def process_incident_triage_task(incident_id: int):
     except Incident.DoesNotExist:
         logger.warning(f"Incident #{incident_id} not found for triage.")
         return {"incident_id": incident_id, "success": False, "error": "Not found"}
-    except Exception as e:
-        logger.error(f"Error triaging incident #{incident_id}: {e}", exc_info=True)
-        return {"incident_id": incident_id, "success": False, "error": str(e)}
+    except Exception:
+        logger.exception("Error triaging incident #%s", incident_id)
+        return {"incident_id": incident_id, "success": False, "error": "Triage processing failed"}
 
 
 def enqueue_incident_triage(incident_id: int, async_mode: bool = True):

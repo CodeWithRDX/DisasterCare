@@ -82,13 +82,13 @@
 document.getElementById('shelter-state').addEventListener('change', function() {
   const stateId = this.value;
   const districtSelect = document.getElementById('shelter-district');
-  districtSelect.innerHTML = '<option value="">Loading...</option>';
-  if (!stateId) { districtSelect.innerHTML = '<option value="">Select District</option>'; return; }
-  fetch(`{% url 'disaster_management:districts_by_state' %}?state_id=${stateId}`)
+  districtSelect.replaceChildren(new Option('Loading...', ''));
+  if (!stateId) { districtSelect.replaceChildren(new Option('Select District', '')); return; }
+  fetch(`{% url 'disaster_management:districts_by_state' %}?state_id=${encodeURIComponent(stateId)}`)
     .then(r => r.json()).then(data => {
-      districtSelect.innerHTML = '<option value="">Select District</option>';
+      districtSelect.replaceChildren(new Option('Select District', ''));
       data.districts.forEach(d => {
-        districtSelect.innerHTML += `<option value="${d.id}">${d.name}</option>`;
+        districtSelect.appendChild(new Option(d.name, d.id));
       });
     });
 });

@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -24,6 +25,8 @@ def load_env_file(path):
         line = raw_line.strip()
         if not line or line.startswith('#') or '=' not in line:
             continue
+        if line.startswith('export '):
+            line = line[len('export '):].strip()
         key, value = line.split('=', 1)
         key = key.strip()
         value = value.strip()
@@ -37,11 +40,27 @@ def load_env_file(path):
 load_env_file(BASE_DIR / '.env')
 
 
+def env_first(*names, default=''):
+    for name in names:
+        value = os.getenv(name)
+        if value is not None and value.strip() != '':
+            return value.strip()
+    return default
+
+
 def env_bool(name, default=False):
     value = os.getenv(name)
     if value is None:
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def env_bool_first(*names, default=False):
+    for name in names:
+        value = os.getenv(name)
+        if value is not None and value.strip() != '':
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+    return default
 
 
 def env_list(name, default=""):
@@ -177,13 +196,28 @@ LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_REDIRECT_URL = '/login/'
 
-EMAIL_BACKEND = os.getenv('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
-EMAIL_HOST = os.getenv('DJANGO_EMAIL_HOST', 'smtp.gmail.com')
-EMAIL_PORT = int(os.getenv('DJANGO_EMAIL_PORT', '587'))
-EMAIL_USE_TLS = env_bool('DJANGO_EMAIL_USE_TLS', default=True)
-EMAIL_HOST_USER = os.getenv('DJANGO_EMAIL_HOST_USER', '')
-EMAIL_HOST_PASSWORD = os.getenv('DJANGO_EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.getenv('DJANGO_DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'webmaster@localhost')
+_configured_email_backend = env_first(
+    'DJANGO_EMAIL_BACKEND',
+    'EMAIL_BACKEND',
+    default='django.core.mail.backends.smtp.EmailBackend',
+)
+if _configured_email_backend == 'django.core.mail.backends.console.EmailBackend':
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+else:
+    EMAIL_BACKEND = _configured_email_backend
+
+EMAIL_HOST = env_first('DJANGO_EMAIL_HOST', 'EMAIL_HOST', default='smtp.gmail.com')
+EMAIL_PORT = int(env_first('DJANGO_EMAIL_PORT', 'EMAIL_PORT', default='587'))
+EMAIL_USE_SSL = env_bool_first('DJANGO_EMAIL_USE_SSL', 'EMAIL_USE_SSL', default=(EMAIL_PORT == 465))
+EMAIL_USE_TLS = False if EMAIL_USE_SSL else env_bool_first('DJANGO_EMAIL_USE_TLS', 'EMAIL_USE_TLS', default=True)
+EMAIL_HOST_USER = env_first('DJANGO_EMAIL_HOST_USER', 'EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = env_first('DJANGO_EMAIL_HOST_PASSWORD', 'EMAIL_HOST_PASSWORD', default='')
+EMAIL_TIMEOUT = int(env_first('DJANGO_EMAIL_TIMEOUT', 'EMAIL_TIMEOUT', default='15'))
+DEFAULT_FROM_EMAIL = (
+    env_first('DJANGO_DEFAULT_FROM_EMAIL', 'DEFAULT_FROM_EMAIL', default='')
+    or EMAIL_HOST_USER
+    or 'webmaster@localhost'
+)
 PASSWORD_RESET_OTP_LENGTH = int(os.getenv('DJANGO_PASSWORD_RESET_OTP_LENGTH', '6'))
 PASSWORD_RESET_OTP_EXPIRY_SECONDS = int(os.getenv('DJANGO_PASSWORD_RESET_OTP_EXPIRY_SECONDS', '600'))
 PASSWORD_RESET_OTP_MAX_ATTEMPTS = int(os.getenv('DJANGO_PASSWORD_RESET_OTP_MAX_ATTEMPTS', '5'))
@@ -192,9 +226,9 @@ PASSWORD_RESET_VERIFIED_SESSION_SECONDS = int(os.getenv('DJANGO_PASSWORD_RESET_V
 
 if (
     DEBUG
+    and 'test' not in sys.argv
     and EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'
-    and not EMAIL_HOST_USER
-    and not EMAIL_HOST_PASSWORD
+    and (not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD)
 ):
     raise RuntimeError('SMTP email credentials are required for password reset OTP delivery.')
 

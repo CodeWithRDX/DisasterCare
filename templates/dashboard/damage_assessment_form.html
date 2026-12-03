@@ -56,11 +56,11 @@
 document.getElementById('da-state').addEventListener('change', function() {
   const stateId = this.value;
   const sel = document.getElementById('da-district');
-  if (!stateId) { sel.innerHTML = '<option value="">Select District</option>'; return; }
-  fetch(`{% url 'disaster_management:districts_by_state' %}?state_id=${stateId}`)
+  if (!stateId) { sel.replaceChildren(new Option('Select District', '')); return; }
+  fetch(`{% url 'disaster_management:districts_by_state' %}?state_id=${encodeURIComponent(stateId)}`)
     .then(r => r.json()).then(d => {
-      sel.innerHTML = '<option value="">Select District</option>';
-      d.districts.forEach(x => sel.innerHTML += `<option value="${x.id}">${x.name}</option>`);
+      sel.replaceChildren(new Option('Select District', ''));
+      d.districts.forEach(x => sel.appendChild(new Option(x.name, x.id)));
     });
 });
 </script>

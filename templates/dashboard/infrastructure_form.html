@@ -51,9 +51,9 @@
 <script>
 document.getElementById('inf-state').addEventListener('change', function() {
   const sel = document.getElementById('inf-district');
-  if (!this.value) { sel.innerHTML = '<option value="">Select District</option>'; return; }
-  fetch(`{% url 'disaster_management:districts_by_state' %}?state_id=${this.value}`)
-    .then(r=>r.json()).then(d=>{ sel.innerHTML='<option value="">Select District</option>'; d.districts.forEach(x=>sel.innerHTML+=`<option value="${x.id}">${x.name}</option>`); });
+  if (!this.value) { sel.replaceChildren(new Option('Select District', '')); return; }
+  fetch(`{% url 'disaster_management:districts_by_state' %}?state_id=${encodeURIComponent(this.value)}`)
+    .then(r=>r.json()).then(d=>{ sel.replaceChildren(new Option('Select District', '')); d.districts.forEach(x=>sel.appendChild(new Option(x.name, x.id))); });
 });
 </script>
 {% endblock %}

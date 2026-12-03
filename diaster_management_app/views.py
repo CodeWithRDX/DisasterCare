@@ -1,3 +1,4 @@
+import logging
 import secrets
 from urllib.parse import urlencode
 from datetime import datetime, timedelta
@@ -59,6 +60,8 @@ from .models import (
 )
 from .services.incidents import build_incident_payload
 from .services.risk_alerts import build_time_series_predictions, generate_consequence_warnings
+
+logger = logging.getLogger(__name__)
 
 
 def _form_error_message(form, fallback="Please check the form and try again."):
@@ -1221,6 +1224,7 @@ def password_reset_request_view(request):
         try:
             _send_password_reset_otp_email(user, otp_code)
         except Exception:
+            logger.exception("Failed to send password reset OTP email for user_id=%s", user.id)
             if challenge is not None and not challenge.is_used:
                 challenge.is_used = True
                 challenge.used_at = timezone.now()
@@ -1319,6 +1323,7 @@ def password_reset_resend_view(request):
     try:
         _send_password_reset_otp_email(user, otp_code)
     except Exception:
+        logger.exception("Failed to resend password reset OTP email for user_id=%s", user.id)
         if challenge is not None and not challenge.is_used:
             challenge.is_used = True
             challenge.used_at = timezone.now()

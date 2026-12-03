@@ -69,11 +69,11 @@
 document.getElementById('evac-state').addEventListener('change', function() {
   const stateId = this.value;
   const districtSelect = document.getElementById('evac-district');
-  if (!stateId) { districtSelect.innerHTML = '<option value="">Select District</option>'; return; }
-  fetch(`{% url 'disaster_management:districts_by_state' %}?state_id=${stateId}`)
+  if (!stateId) { districtSelect.replaceChildren(new Option('Select District', '')); return; }
+  fetch(`{% url 'disaster_management:districts_by_state' %}?state_id=${encodeURIComponent(stateId)}`)
     .then(r => r.json()).then(data => {
-      districtSelect.innerHTML = '<option value="">Select District</option>';
-      data.districts.forEach(d => { districtSelect.innerHTML += `<option value="${d.id}">${d.name}</option>`; });
+      districtSelect.replaceChildren(new Option('Select District', ''));
+      data.districts.forEach(d => { districtSelect.appendChild(new Option(d.name, d.id)); });
     });
 });
 </script>

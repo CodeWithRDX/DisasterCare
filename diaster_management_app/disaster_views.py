@@ -2,6 +2,8 @@
 DisasterCare – India-wide disaster management views.
 Covers: Risk Zones, Early Warnings, Shelters, Resources, India Map, National Dashboard.
 """
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -17,6 +19,8 @@ from .models import (
     IndianDistrict, IndianState, MitigationTask, ReliefResource,
     ResourceCategory, ResourceRequest, Shelter, UserProfile,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -229,8 +233,8 @@ def risk_zone_create_view(request):
                 )
                 messages.success(request, f"Risk zone '{name}' created.")
                 return redirect("disaster_management:risk_zone_list")
-            except (ValueError, TypeError) as e:
-                messages.error(request, f"Invalid data: {e}")
+            except (ValueError, TypeError):
+                messages.error(request, "Invalid risk zone coordinates, radius, or population values.")
 
     return render(request, "dashboard/risk_zone_form.html", {
         "states": IndianState.objects.all(),
@@ -512,8 +516,8 @@ def shelter_create_view(request):
                 )
                 messages.success(request, f"Shelter '{name}' added.")
                 return redirect("disaster_management:shelter_list")
-            except (ValueError, TypeError) as e:
-                messages.error(request, f"Invalid data: {e}")
+            except (ValueError, TypeError):
+                messages.error(request, "Invalid shelter coordinates or capacity values.")
 
     return render(request, "dashboard/shelter_form.html", {
         "states": IndianState.objects.all(),
@@ -608,8 +612,11 @@ def evacuation_plan_create_view(request):
                     plan.shelters.set(Shelter.objects.filter(id__in=shelter_ids))
                 messages.success(request, f"Evacuation plan '{title}' created.")
                 return redirect("disaster_management:evacuation_detail", plan_id=plan.id)
-            except Exception as e:
-                messages.error(request, f"Error: {e}")
+            except (ValueError, TypeError):
+                messages.error(request, "Invalid affected population value.")
+            except Exception:
+                logger.exception("Failed to create evacuation plan")
+                messages.error(request, "Unable to create evacuation plan. Please check your entries and try again.")
 
     return render(request, "dashboard/evacuation_form.html", {
         "states": IndianState.objects.all(),
@@ -929,8 +936,9 @@ def subscribe_location_view(request):
             sub.notify_email = notify_email
             sub.save(update_fields=['notify_in_app', 'notify_email'])
             messages.info(request, 'Subscription preferences updated.')
-    except Exception as e:
-        messages.error(request, f'Could not save subscription: {e}')
+    except Exception:
+        logger.exception("Failed to save location subscription for user_id=%s", request.user.id)
+        messages.error(request, 'Could not save subscription. Please try again.')
 
     return redirect('disaster_management:warning_list')
 
@@ -1142,8 +1150,8 @@ def infrastructure_create_view(request):
                 )
                 messages.success(request, f"Asset '{name}' added.")
                 return redirect('disaster_management:infrastructure_list')
-            except (ValueError, TypeError) as e:
-                messages.error(request, f'Invalid data: {e}')
+            except (ValueError, TypeError):
+                messages.error(request, 'Invalid infrastructure coordinates or capacity values.')
     
     return render(request, 'dashboard/infrastructure_form.html', {
         'states': IndianState.objects.all(),

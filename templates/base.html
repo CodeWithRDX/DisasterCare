@@ -399,7 +399,7 @@
                     `<small class="text-wrap d-block">${escapeHtml(item.message)}</small>`,
                     `<small class="text-muted d-block">${escapeHtml(item.created_at)} | #${item.incident_id}</small>`,
                     '<div class="d-flex gap-2 mt-2">',
-                    `   <a class="btn btn-sm btn-outline-light notif-open-link" href="${item.detail_url}">Open</a>`,
+                    `   <a class="btn btn-sm btn-outline-light notif-open-link" href="${escapeHtml(item.detail_url || "#")}">Open</a>`,
                     item.is_read ? "" : '   <button type="button" class="btn btn-sm btn-outline-primary notif-read-btn">Mark read</button>',
                     "</div>",
                 ].join("");
@@ -489,7 +489,7 @@
                 `    <p class="mb-1 small">#${item.incident_id} ${escapeHtml(item.incident_title || item.subject)}</p>`,
                 `    <p class="mb-1 small">${escapeHtml(item.message)}</p>`,
                 '    <div class="d-flex gap-2 mt-2">',
-                `       <a class="btn btn-sm btn-light popup-open-link" href="${item.detail_url}">Open Incident</a>`,
+                `       <a class="btn btn-sm btn-light popup-open-link" href="${escapeHtml(item.detail_url || "#")}">Open Incident</a>`,
                 '       <button type="button" class="btn btn-sm btn-outline-light popup-read-btn">Mark read</button>',
                 "    </div>",
                 "  </div>",
